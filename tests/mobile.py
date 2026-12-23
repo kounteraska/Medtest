@@ -13,6 +13,12 @@ with sync_playwright() as pw:
     p.wait_for_function('!!navigator.serviceWorker.controller')
     p.context.set_offline(True)
     p.reload()
+    assert p.locator('.row + .install').count() == 1
+    for guide in p.locator('.install details').all():
+        guide.locator('summary').click()
+        assert guide.locator('ol').is_visible()
+        assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    assert p.locator('.install details[open]').count() == 2
     p.set_input_files('#file', 'example.docx')
     p.uncheck('input[name=mix]')
     advance = p.locator('.primary')

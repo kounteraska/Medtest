@@ -278,3 +278,25 @@ label.answer {
   opacity: 0.5;
   cursor: default;
 }
+.install {
+  margin-top: 24px;
+}
+.install summary {
+  padding: 13px 0;
+  color: #6241cb;
+  font-weight: 650;
+  cursor: pointer;
+}
+.install details {
+  border-top: 1px solid #e8e5f1;
+}
+.install ol {
+  margin: 0 0 16px;
+  padding-left: 22px;
+}
+.install li + li {
+  margin-top: 8px;
+}
+.install p {
+  margin-bottom: 0;
+}

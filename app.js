@@ -114,7 +114,27 @@ function home() {
           (d) =>
             `<div class="row"><button><i><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="18" rx="3"/><path d="M9 8h7M9 12h7M9 16h4"/></svg></i><span><b>${escapeHTML(d.name)}</b><em>${d.demo ? "Пример · " : ""}Вопросов — ${d.questions.length}</em><em>${d.run ? (d.run.done ? "Результат — " + score(d.run) + "%" : "Продолжить · " + (d.run.index + 1) + " из " + d.run.items.length) : ""}</em></span></button><button aria-label="Действия">⋯</button></div>`,
         )
-        .join("") || "<p>Здесь появятся загруженные тесты.</p>"),
+        .join("") || "<p>Здесь появятся загруженные тесты.</p>") +
+      `<article class="install">
+        <h2>Как установить MedTest на телефон</h2>
+        <details>
+          <summary>Android · Chrome</summary>
+          <ol>
+            <li>Откройте эту страницу в Chrome и нажмите ⋮.</li>
+            <li>Выберите «Добавить на главный экран» → «Установить». В некоторых версиях сразу доступен пункт «Установить приложение».</li>
+            <li>Подтвердите установку.</li>
+          </ol>
+        </details>
+        <details>
+          <summary>iPhone · Safari</summary>
+          <ol>
+            <li>Откройте эту страницу в Safari и нажмите «Поделиться» (квадрат со стрелкой вверх). Кнопка может быть в меню «…».</li>
+            <li>Выберите «На экран Домой».</li>
+            <li>Если есть переключатель «Открывать как веб-приложение», включите его. Нажмите «Добавить».</li>
+          </ol>
+        </details>
+        <p>Для работы без интернета откройте MedTest с новой иконки при включённой сети и дождитесь надписи «Доступно офлайн».</p>
+      </article>`,
   );
   document.querySelector("#load").onclick = () => file.click();
   document.querySelector("#help").onclick = help;

@@ -102,15 +102,30 @@ with sync_playwright() as pw:
     p.wait_for_selector('form')
     print('Import recovery PASS')
     p.set_viewport_size({'width': 360, 'height': 480})
+    p.set_input_files('#file', 'example.txt')
     p.uncheck('input[name=mix]')
     advance.click()
+    def button_position():
+        box = advance.bounding_box()
+        assert 0 < box['y'] <= 480 - box['height']
+        return box['y']
+    bottom = button_position()
+    p.locator('.answer').first.click()
+    advance.click()
+    assert button_position() == bottom and p.evaluate('scrollY') == 0
+    advance.click()
+    assert button_position() == bottom and p.evaluate('scrollY') == 0
+    p.click('#back')
+    long_test = 'Вопрос\n+ Верно\n' + '- Длинный вариант ответа\n' * 12
+    p.set_input_files('#file', dict(name='long.txt',mimeType='text/plain',buffer=long_test.encode()))
+    advance.click()
+    assert button_position() == bottom
     p.evaluate('window.scrollTo(0, document.body.scrollHeight)')
     offset = p.evaluate('scrollY')
     assert offset > 0
     p.locator('.answer').last.click()
     assert p.evaluate('scrollY') == offset
     advance.click()
-    assert p.evaluate('scrollY') == offset
-    advance.click()
-    assert p.evaluate('scrollY') == 0
-    print('Scroll position PASS')
+    assert p.evaluate('scrollY') == offset and button_position() == bottom
+    assert p.locator('.answer').last.evaluate('el => el.getBoundingClientRect().bottom <= document.querySelector(".quiz-actions").getBoundingClientRect().top')
+    print('Fixed quiz controls PASS')

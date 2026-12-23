@@ -91,6 +91,7 @@ function save() {
 }
 function show(html, { keepScroll = false } = {}) {
   main.innerHTML = html;
+  document.body.classList.toggle("training", !!main.querySelector(".quiz"));
   if (!keepScroll) window.scrollTo(0, 0);
   const back = main.querySelector("#back");
   if (back) back.onclick = home;
@@ -283,10 +284,10 @@ function play(d, options) {
   const selected = answered ? indices(item.choice) : item.pending || [];
   const feedback = isCorrect(item, q)
     ? "Верно!"
-    : "Ошибка. Галочкой отмечены правильные варианты.";
+    : "Ошибка. Верные отмечены ✓";
   show(
-    back +
-      `<article>Вопрос ${r.index + 1} из ${r.items.length}
+    `<article class="quiz">
+ <div class="quiz-top">${back}<span>Вопрос ${r.index + 1} из ${r.items.length}</span></div>
  <div class="stats" role="status">
    <span>Верно <strong>${correctCount}</strong></span>
    <span>Ошибок <strong>${checkedCount - correctCount}</strong></span>
@@ -295,7 +296,7 @@ function play(d, options) {
  <small>Проверено ${checkedCount} из ${r.items.length}</small>
  <progress aria-label="Проверено вопросов" value="${checkedCount}" max="${r.items.length}"></progress>
  <h2>${escapeHTML(q.title)}</h2>
- <p>${multi ? "Выберите несколько вариантов" : "Выберите один вариант"}</p>` +
+ ${multi ? "<p>Выберите несколько вариантов</p>" : ""}` +
       item.order
         .map((i) => {
           const checked = selected.includes(i);
@@ -311,10 +312,11 @@ function play(d, options) {
   <span>${mark === "good" ? "✓ " : mark === "bad" ? "✗ " : ""}${escapeHTML(q.answers[i])}</span></label>`;
         })
         .join("") +
+      '<div class="quiz-actions">' +
       (answered
-        ? `<strong role="status">${feedback}</strong><button class="primary">${r.index === r.items.length - 1 ? "Результат" : "Дальше →"}</button>`
+        ? `<strong role="status" class="${isCorrect(item,q) ? "good" : "bad"}">${feedback}</strong><button class="primary">${r.index === r.items.length - 1 ? "Результат" : "Дальше →"}</button>`
         : `<button class="primary" ${selected.length ? "" : "disabled"}>Проверить</button>`) +
-      "</article>",
+      "</div></article>",
     options,
   );
   if (!answered) {

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf9fd" />
+  <title>MedTest</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="192.png" />
+  <link rel="stylesheet" href="style.css" />
+  <header>
+    <img width="38" src="192.png" alt="" />MedTest
+    <small id="status">Загрузка…</small>
+  </header>
+  <main></main>
+  <input
+    type="file"
+    id="file"
+    hidden
+    accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,text/plain"
+  />
+  <script src="vendor/fflate.js" defer></script>
+  <script src="docx.js" defer></script>
+  <script src="app.js" defer></script>
+</html>

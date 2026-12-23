@@ -1,0 +1,327 @@
+const main = document.querySelector("main");
+const file = document.querySelector("#file");
+const statusText = document.querySelector("#status");
+const escapeHTML = (s) =>
+  s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const decks = JSON.parse(localStorage.getItem("medtest") || "null") ?? [
+  {
+    name: "Анатомия человека",
+    demo: true,
+    questions: parse(`
+Сколько камер в сердце человека?
+- Две
+- Три
++ Четыре
+
+Какие клетки крови переносят кислород?
++ Эритроциты
+- Тромбоциты
+- Лейкоциты
+
+Какая кость самая длинная в теле человека?
+- Плечевая
++ Бедренная
+- Лучевая
+
+Где происходит газообмен в лёгких?
+- В трахее
+- В бронхах
++ В альвеолах
+
+Какая мышца играет основную роль при спокойном вдохе?
++ Диафрагма
+- Трапециевидная
+- Прямая мышца живота
+`),
+  },
+  {
+    name: "Медицинская латынь",
+    demo: true,
+    questions: parse(`
+Как переводится «cor»?
++ Сердце
+- Печень
+- Глаз
+
+Как переводится «os, ossis»?
+- Кожа
++ Кость
+- Кровь
+
+Как переводится «ren»?
+- Лёгкое
+- Мышца
++ Почка`),
+  },
+];
+function parse(text) {
+  const questions = [];
+  let current;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (!/^[+-]/.test(line)) {
+      current = { title: line, answers: [], correct: [] };
+      questions.push(current);
+      continue;
+    }
+    const answer = line.slice(1).trim();
+    if (!current || !answer)
+      throw Error("Проверьте текст вопроса и варианта в строке «" + line + "».");
+    if (line.startsWith("+")) current.correct.push(current.answers.length);
+    current.answers.push(answer);
+  }
+  if (!questions.length) throw Error("В файле нет вопросов.");
+  questions.forEach((q, i) => {
+    if (q.answers.length < 2 || !q.correct.length)
+      throw Error("Вопрос №" + (i + 1) + ". Нужны минимум два варианта и хотя бы один правильный ответ (+).");
+  });
+  return questions;
+}
+function save() {
+  try {
+    localStorage.setItem("medtest", JSON.stringify(decks));
+    return true;
+  } catch {
+    alert(
+      "Не удалось сохранить данные. Проверьте свободное место и разрешения браузера.",
+    );
+    return false;
+  }
+}
+function show(html) {
+  main.innerHTML = html;
+  window.scrollTo(0, 0);
+  const back = main.querySelector("#back");
+  if (back) back.onclick = home;
+}
+const back = '<button id="back">‹　Мои тесты</button>';
+const art = `<svg viewBox="0 0 240 200" fill="none" aria-hidden="true">
+<circle cx="124" cy="106" r="90" fill="#ffffff12"/>
+<g transform="rotate(-16 110 100)"><rect x="49" y="35" width="115" height="141" rx="17" fill="#c5b4ff" stroke="#e4daff" stroke-width="3"/></g>
+<g transform="rotate(12 124 105)"><rect x="68" y="29" width="117" height="147" rx="16" fill="#4620ad" opacity=".3"/><rect x="68" y="23" width="117" height="147" rx="16" fill="white"/>
+<path d="M92 54h46M92 77h71M92 98h57M92 119h36" stroke="#d6cbff" stroke-width="9" stroke-linecap="round"/>
+<path d="M92 54h35" stroke="#855ef0" stroke-width="9" stroke-linecap="round"/></g>
+<circle cx="167" cy="145" r="36" fill="#69efbd" stroke="#754be1" stroke-width="5"/>
+<path d="m151 145 11 11 21-23" stroke="#31305d" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path fill="#ffe582" d="m36 17 5 15 15 5-15 5-5 15-5-15-15-5 15-5zM213 80l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/></svg>`;
+function home() {
+  show(
+    `<div class="hero">${art}<h1>Новый тест</h1><p>Загрузите DOCX или TXT и начните тренировку</p><button id="load">＋ Загрузить файл</button></div>
+ <section><h2>Мои тесты</h2><button id="help">Формат файла</button></section>` +
+      (decks
+        .map(
+          (d) =>
+            `<div class="row"><button><i><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="18" rx="3"/><path d="M9 8h7M9 12h7M9 16h4"/></svg></i><span><b>${escapeHTML(d.name)}</b><em>${d.demo ? "Пример · " : ""}Вопросов — ${d.questions.length}</em><em>${d.run ? (d.run.done ? "Результат — " + score(d.run) + "%" : "Продолжить · " + (d.run.index + 1) + " из " + d.run.items.length) : ""}</em></span></button><button aria-label="Действия">⋯</button></div>`,
+        )
+        .join("") || "<p>Здесь появятся загруженные тесты.</p>"),
+  );
+  document.querySelector("#load").onclick = () => file.click();
+  document.querySelector("#help").onclick = help;
+  main.querySelectorAll(".row").forEach((row, i) => {
+    const d = decks[i];
+    row.firstChild.onclick = () => (d.run ? play(d) : configure(d));
+    row.lastChild.onclick = () => configure(d);
+  });
+}
+function help() {
+  show(
+    back +
+      `<article><h2>Документ Word (.docx)</h2>
+<p>Каждый вопрос и каждый вариант пишите с новой строки. В строке «Ответ» укажите текст или номер. Несколько номеров разделите запятыми, а тексты — точками с запятой.</p>
+<pre>1. Выберите кости предплечья.
+1. Лучевая
+2. Плечевая
+3. Локтевая
+
+Ответ: 1, 3</pre>
+<a download href="example.docx">Скачать пример DOCX</a></article><article><h2>DOCX или TXT с отметками</h2><p>Отметьте каждый верный вариант плюсом, остальные минусом. Строка «Ответ» и пустые строки не нужны. Для TXT используйте UTF-8.</p><pre>Сколько камер в сердце человека?
+- Две
+- Три
++ Четыре</pre><a download href="example.txt">Скачать пример TXT</a></article>`,
+  );
+}
+file.onchange = async () => {
+  const f = file.files[0];
+  if (!f) return;
+  file.value = "";
+  try {
+    if (!/\.(docx|txt)$/i.test(f.name)) throw Error("Выберите DOCX или TXT.");
+    const data = await f.arrayBuffer();
+    const questions = /\.docx$/i.test(f.name)
+      ? readWord(data)
+      : parse(new TextDecoder("utf-8", { fatal: true }).decode(data));
+    const d = { name: f.name.replace(/\.[^.]+$/, "") || "Мой тест", questions };
+    decks.unshift(d);
+    if (!save()) {
+      decks.shift();
+      return;
+    }
+    configure(d);
+  } catch (e) {
+    help();
+    alert(e instanceof TypeError ? "Проверьте кодировку UTF-8." : e.message);
+  }
+};
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function configure(d) {
+  const n = d.questions.length;
+  show(
+    back +
+      `<article><h2>${escapeHTML(d.name)}</h2><form>
+ <label>Вопросов из ${n}<input name="count" type="number" min="1" max="${n}" required value="${n}"></label>
+ <label>Перемешать вопросы<input name="mix" type="checkbox" checked></label>
+ <label>Перемешать ответы<input name="options" type="checkbox" checked></label>
+ <button class="primary">Начать тренировку</button></form></article><button id="remove">Удалить тест</button>`,
+  );
+  main.querySelector("form").onsubmit = (e) => {
+    e.preventDefault();
+    if (
+      d.run &&
+      !d.run.done &&
+      !confirm("Начать заново? Текущая попытка будет удалена.")
+    )
+      return;
+    const fields = e.target.elements;
+    const ids = d.questions.map((_, i) => i);
+    if (fields.mix.checked) shuffle(ids);
+    start(d, ids.slice(0, +fields.count.value), fields.options.checked);
+  };
+  document.querySelector("#remove").onclick = () => {
+    if (confirm("Удалить тест «" + d.name + "» и его результаты?")) {
+      decks.splice(decks.indexOf(d), 1);
+      save();
+      home();
+    }
+  };
+}
+function start(d, ids, mix) {
+  const items = ids.map((id) => {
+    const order = d.questions[id].answers.map((_, i) => i);
+    return { id, order: mix ? shuffle(order) : order };
+  });
+  d.run = { items, index: 0, mix };
+  save();
+  play(d);
+}
+// Old saved attempts and TXT files use scalar indices.
+const indices = (value) => (Array.isArray(value) ? value : [value]);
+function isCorrect(item, q) {
+  const chosen = indices(item.choice),
+    expected = indices(q.correct);
+  return (
+    chosen.length === expected.length &&
+    expected.every((i) => chosen.includes(i))
+  );
+}
+const errors = (d) =>
+  d.run.items.filter((item) => !isCorrect(item, d.questions[item.id]));
+const score = (r) => Math.round((100 * r.correct) / r.items.length);
+function play(d) {
+  const r = d.run;
+  if (r.done) {
+    const wrong = errors(d);
+    show(
+      back +
+        `<article><h2>${escapeHTML(d.name)}</h2><h1>${score(r)}%</h1><p>Верно — ${r.correct} из ${r.items.length}</p>
+  ${wrong.length ? '<button class="primary" id="retry">Повторить ошибки (' + wrong.length + ")</button>" : ""}
+  <button id="again">Новая тренировка</button></article>`,
+    );
+    if (wrong.length)
+      document.querySelector("#retry").onclick = () =>
+        start(
+          d,
+          wrong.map((x) => x.id),
+          r.mix,
+        );
+    document.querySelector("#again").onclick = () => configure(d);
+    return;
+  }
+  const item = r.items[r.index],
+    q = d.questions[item.id];
+  const answered = item.choice !== undefined;
+  const expected = indices(q.correct);
+  const multi = expected.length > 1;
+  const selected = answered ? indices(item.choice) : item.pending || [];
+  const feedback = isCorrect(item, q)
+    ? "Верно!"
+    : "Ошибка. Галочкой отмечены правильные варианты.";
+  show(
+    back +
+      `<article>Вопрос ${r.index + 1} из ${r.items.length}
+ <progress value="${r.index + Number(answered)}" max="${r.items.length}"></progress>
+ <h2>${escapeHTML(q.title)}</h2>
+ <p>${multi ? "Выберите несколько вариантов" : "Выберите один вариант"}</p>` +
+      item.order
+        .map((i) => {
+          const checked = selected.includes(i);
+          const mark = !answered
+            ? ""
+            : expected.includes(i)
+              ? "good"
+              : checked
+                ? "bad"
+                : "";
+          return `<label class="answer ${mark}">
+  <input type="${multi ? "checkbox" : "radio"}" name="answer" value="${i}" ${checked ? "checked" : ""} ${answered ? "disabled" : ""}>
+  <span>${mark === "good" ? "✓ " : mark === "bad" ? "✗ " : ""}${escapeHTML(q.answers[i])}</span></label>`;
+        })
+        .join("") +
+      (answered
+        ? `<strong role="status">${feedback}</strong><button class="primary">${r.index === r.items.length - 1 ? "Результат" : "Дальше →"}</button>`
+        : `<button class="primary" ${selected.length ? "" : "disabled"}>Проверить</button>`) +
+      "</article>",
+  );
+  if (!answered) {
+    const check = main.querySelector(".primary");
+    for (const field of main.querySelectorAll(".answer input"))
+      field.onchange = () => {
+        item.pending = Array.from(
+          main.querySelectorAll(".answer input:checked"),
+          (el) => Number(el.value),
+        );
+        check.disabled = !item.pending.length;
+        save();
+      };
+    check.onclick = () => {
+      item.choice = item.pending;
+      delete item.pending;
+      save();
+      play(d);
+    };
+    return;
+  }
+  if (answered)
+    main.querySelector(".primary").onclick = () => {
+      if (++r.index === r.items.length) {
+        r.done = true;
+        r.correct = r.items.length - errors(d).length;
+      }
+      save();
+      play(d);
+    };
+}
+home();
+async function offline() {
+  try {
+    const reg = await navigator.serviceWorker.register("./sw.js");
+    const worker = reg.installing;
+    if (worker)
+      worker.onstatechange = () => {
+        if (worker.state === "redundant")
+          statusText.textContent = "Офлайн недоступен";
+      };
+    await navigator.serviceWorker.ready;
+    statusText.textContent = "Доступно офлайн";
+    statusText.className = "ready";
+  } catch {
+    statusText.textContent = "Офлайн недоступен";
+  }
+}
+offline();

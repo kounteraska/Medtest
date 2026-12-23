@@ -24,11 +24,14 @@ with sync_playwright() as pw:
     advance = p.locator('.primary')
     advance.click()
     assert p.locator('input[type=radio]').count() == 3
+    stats = p.locator('.stats strong')
+    assert stats.all_text_contents() == ['0', '0', '—']
     assert advance.is_disabled()
     p.get_by_text('Две', exact=True).click()
     p.get_by_text('Четыре', exact=True).click()
     assert p.locator(':checked').count() == 1
     advance.click()
+    assert stats.all_text_contents() == ['1', '0', '100%']
     assert 'Верно!' in p.inner_text('article')
     advance.click()
     assert p.locator('input[type=checkbox]').count() == 4
@@ -37,11 +40,14 @@ with sync_playwright() as pw:
     p.locator('.row button').first.click()
     assert p.locator(':checked').count() == 1
     advance.click()
+    assert stats.all_text_contents() == ['1', '1', '50%']
+    assert 'Проверено 2 из 2' in p.inner_text('article')
     assert 'Ошибка' in p.inner_text('article')
     assert p.locator('.good').count() == 2
     advance.click()
     assert p.inner_text('h1') == '50%'
     p.click('#retry')
+    assert stats.all_text_contents() == ['0', '0', '—']
     for text in ['Локтевая', 'Лучевая']:
         p.get_by_text(text, exact=True).click()
     advance.click()
@@ -70,7 +76,7 @@ with sync_playwright() as pw:
     print('PASS')
     p.click('#back')
     marked = Document()
-    for line in ['Первый вопрос', '- А', '+ Б', 'Второй вопрос', '+ В', '- Г', '+ Д']:
+    for line in ['Первый вопрос', '- А', '\u200b＋ Б', 'Второй вопрос', '+ В', '- Г', '+ Д']:
         marked.add_paragraph(line)
     buf = io.BytesIO()
     marked.save(buf)
@@ -88,3 +94,23 @@ with sync_playwright() as pw:
     advance.click()
     assert p.inner_text('h1') == '100%'
     print('Marked DOCX PASS')
+    p.click('#back')
+    p.set_input_files('#file', dict(name='bad.docx',mimeType='application/octet-stream',buffer=b'bad'))
+    p.wait_for_selector('[role=alert]')
+    assert p.locator('#load').is_visible()
+    p.set_input_files('#file', 'example.docx')
+    p.wait_for_selector('form')
+    print('Import recovery PASS')
+    p.set_viewport_size({'width': 360, 'height': 480})
+    p.uncheck('input[name=mix]')
+    advance.click()
+    p.evaluate('window.scrollTo(0, document.body.scrollHeight)')
+    offset = p.evaluate('scrollY')
+    assert offset > 0
+    p.locator('.answer').last.click()
+    assert p.evaluate('scrollY') == offset
+    advance.click()
+    assert p.evaluate('scrollY') == offset
+    advance.click()
+    assert p.evaluate('scrollY') == 0
+    print('Scroll position PASS')

@@ -300,3 +300,21 @@ label.answer {
 .install p {
   margin-bottom: 0;
 }
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 12px 0 8px;
+  font-size: 13px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.stats span {
+  padding: 6px 0;
+  border-radius: 12px;
+  background: #eeeaff;
+  color: #5835bc;
+}
+.stats span:first-child { background: #def8ed; color: #11694c; }
+.stats span:nth-child(2) { background: #ffe9eb; color: #a52340; }
+.stats strong { display: block; font-size: 19px; }

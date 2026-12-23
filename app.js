@@ -89,9 +89,9 @@ function save() {
     return false;
   }
 }
-function show(html) {
+function show(html, { keepScroll = false } = {}) {
   main.innerHTML = html;
-  window.scrollTo(0, 0);
+  if (!keepScroll) window.scrollTo(0, 0);
   const back = main.querySelector("#back");
   if (back) back.onclick = home;
 }
@@ -179,8 +179,16 @@ file.onchange = async () => {
     }
     configure(d);
   } catch (e) {
-    help();
-    alert(e instanceof TypeError ? "Проверьте кодировку UTF-8." : e.message);
+    home();
+    const notice = document.createElement("article");
+    notice.setAttribute("role", "alert");
+    notice.innerHTML = `<h2>Не удалось загрузить тест</h2><p></p>
+      <p>Если файл в iCloud, скачайте его в «Файлы» и выберите снова. На iPhone откройте MedTest в Safari.</p>
+      <button>Выбрать файл снова</button>`;
+    notice.querySelector("p").textContent = e.name === "NotReadableError" || e.name === "NotFoundError"
+      ? "Файл недоступен на устройстве." : e.message;
+    notice.querySelector("button").onclick = () => file.click();
+    main.prepend(notice);
   }
 };
 function shuffle(a) {
@@ -243,13 +251,13 @@ function isCorrect(item, q) {
 const errors = (d) =>
   d.run.items.filter((item) => !isCorrect(item, d.questions[item.id]));
 const score = (r) => Math.round((100 * r.correct) / r.items.length);
-function play(d) {
+function play(d, options) {
   const r = d.run;
   if (r.done) {
     const wrong = errors(d);
     show(
       back +
-        `<article><h2>${escapeHTML(d.name)}</h2><h1>${score(r)}%</h1><p>Верно — ${r.correct} из ${r.items.length}</p>
+        `<article><h2>${escapeHTML(d.name)}</h2><h1>${score(r)}%</h1><p>Всего — ${r.items.length} · Верно — ${r.correct} · Ошибок — ${wrong.length}</p>
   ${wrong.length ? '<button class="primary" id="retry">Повторить ошибки (' + wrong.length + ")</button>" : ""}
   <button id="again">Новая тренировка</button></article>`,
     );
@@ -266,6 +274,10 @@ function play(d) {
   const item = r.items[r.index],
     q = d.questions[item.id];
   const answered = item.choice !== undefined;
+  const checkedCount = r.index + Number(answered);
+  const correctCount = r.items.slice(0, checkedCount)
+    .filter(entry => isCorrect(entry, d.questions[entry.id])).length;
+  const accuracy = checkedCount ? Math.round(100 * correctCount / checkedCount) + "%" : "—";
   const expected = indices(q.correct);
   const multi = expected.length > 1;
   const selected = answered ? indices(item.choice) : item.pending || [];
@@ -275,7 +287,13 @@ function play(d) {
   show(
     back +
       `<article>Вопрос ${r.index + 1} из ${r.items.length}
- <progress value="${r.index + Number(answered)}" max="${r.items.length}"></progress>
+ <div class="stats" role="status">
+   <span>Верно <strong>${correctCount}</strong></span>
+   <span>Ошибок <strong>${checkedCount - correctCount}</strong></span>
+   <span>Точность <strong>${accuracy}</strong></span>
+ </div>
+ <small>Проверено ${checkedCount} из ${r.items.length}</small>
+ <progress aria-label="Проверено вопросов" value="${checkedCount}" max="${r.items.length}"></progress>
  <h2>${escapeHTML(q.title)}</h2>
  <p>${multi ? "Выберите несколько вариантов" : "Выберите один вариант"}</p>` +
       item.order
@@ -297,6 +315,7 @@ function play(d) {
         ? `<strong role="status">${feedback}</strong><button class="primary">${r.index === r.items.length - 1 ? "Результат" : "Дальше →"}</button>`
         : `<button class="primary" ${selected.length ? "" : "disabled"}>Проверить</button>`) +
       "</article>",
+    options,
   );
   if (!answered) {
     const check = main.querySelector(".primary");
@@ -313,7 +332,7 @@ function play(d) {
       item.choice = item.pending;
       delete item.pending;
       save();
-      play(d);
+      play(d, { keepScroll: true });
     };
     return;
   }

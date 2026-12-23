@@ -1,4 +1,4 @@
-const version = "medtest-4";
+const version = "medtest-6";
 self.oninstall = (e) =>
   e.waitUntil(
     caches

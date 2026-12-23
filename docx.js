@@ -19,18 +19,29 @@ function readWord(buffer) {
   );
   if (xml.querySelector("parsererror"))
     throw Error("Ошибка чтения документа Word.");
-  const ns = xml.documentElement.namespaceURI;
-  const lines = [];
-  for (const paragraph of xml.getElementsByTagNameNS(ns, "p")) {
-    let text = "";
-    for (const node of paragraph.getElementsByTagNameNS(ns, "*")) {
-      if (node.localName === "t") text += node.textContent;
-      if (node.localName === "tab") text += " ";
-      if (["br", "cr"].includes(node.localName)) text += "\n";
+  // Traverse elements directly without relying on namespace wildcard matching.
+  const walker = xml.createTreeWalker(xml.documentElement, NodeFilter.SHOW_ELEMENT);
+  const chunks = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.namespaceURI !== xml.documentElement.namespaceURI) continue;
+    switch (node.localName) {
+      case "p":
+      case "br":
+      case "cr":
+        chunks.push("\n");
+        break;
+      case "t":
+        chunks.push(node.textContent);
+        break;
+      case "tab":
+        chunks.push(" ");
     }
-    for (const line of text.split("\n"))
-      if (line.trim()) lines.push(line.trim());
   }
+  const lines = chunks.join("").split(/\r?\n/)
+    .map(line => line.replace(/[\u200B-\u200F\uFEFF]/g, "").trim()
+      .replace(/^[＋﹢]/, "+").replace(/^[−–—﹣－]/, "-"))
+    .filter(Boolean);
+  if (!lines.length) throw Error("В документе нет читаемого текста. Выберите DOCX с текстом вопросов.");
   if (lines.some((line) => line.startsWith("+")) &&
       !lines.some((line) => /^ответ(?:ы)?\s*:/i.test(line)))
     return parse(lines.join("\n"));

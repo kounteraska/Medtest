@@ -361,3 +361,29 @@ label.answer {
   margin-bottom: 5px;
 }
 .quiz-actions .primary { margin: 0; }
+
+.update-corner {
+  position: fixed;
+  bottom: 0;
+  width: 36px;
+  height: 36px;
+  z-index: 2;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.quiz-actions { padding-inline: 36px; }
+.update-notice {
+  position: fixed;
+  z-index: 3;
+  top: 16px;
+  inset-inline: 16px;
+  margin: auto;
+  max-width: 420px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #25213e;
+  color: white;
+  text-align: center;
+}

@@ -366,3 +366,78 @@ async function offline() {
   }
 }
 offline();
+
+async function downloadUpdate() {
+  const reg = await navigator.serviceWorker.getRegistration();
+  if (!reg) throw Error("No service worker");
+  await reg.update();
+  const worker = reg.installing || reg.waiting || reg.active;
+  if (!worker) throw Error("No active worker");
+  if (worker.state !== "activated") {
+    await new Promise((resolve, reject) => {
+      function check() {
+        if (worker.state === "installed") worker.postMessage("activate");
+        if (worker.state === "activated") resolve();
+        if (worker.state === "redundant") reject();
+      }
+      worker.addEventListener("statechange", check);
+      check();
+    });
+    return;
+  }
+  // Also fetch changes deployed without a new service worker version.
+  await new Promise((resolve, reject) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = event => {
+      channel.port1.close();
+      if (event.data) resolve();
+      else reject();
+    };
+    worker.postMessage("refresh", [channel.port2]);
+  });
+}
+
+let updating = false;
+async function refreshApp() {
+  if (updating) return;
+  updating = true;
+  const message = document.createElement("div");
+  message.className = "update-notice";
+  message.setAttribute("role", "status");
+  message.textContent = "Загружаем обновления…";
+  document.body.append(message);
+  let timer;
+  try {
+    await Promise.race([
+      downloadUpdate(),
+      new Promise((_, reject) => { timer = setTimeout(reject, 30000); }),
+    ]);
+    location.reload();
+  } catch {
+    message.textContent = "Обновление не удалось. Проверьте подключение и повторите.";
+    setTimeout(() => message.remove(), 4000);
+    updating = false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+let corner, taps = 0, firstTap = 0;
+for (const side of ["left", "right"]) {
+  const zone = document.createElement("div");
+  zone.className = "update-corner";
+  zone.style[side] = "0";
+  zone.onclick = () => {
+    const now = performance.now();
+    if (!taps || corner !== side || now - firstTap > 3000) {
+      taps = 0;
+      corner = side;
+      firstTap = now;
+    }
+    if (++taps === 5) {
+      taps = 0;
+      refreshApp();
+    }
+  };
+  document.body.append(zone);
+}

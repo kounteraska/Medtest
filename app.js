@@ -3,57 +3,10 @@ const file = document.querySelector("#file");
 const statusText = document.querySelector("#status");
 const escapeHTML = (s) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-const decks = JSON.parse(localStorage.getItem("medtest") || "null") ?? [
-  {
-    name: "Анатомия человека",
-    demo: true,
-    questions: parse(`
-Сколько камер в сердце человека?
-- Две
-- Три
-+ Четыре
+const storedDecks = JSON.parse(localStorage.getItem("medtest") || "[]") ?? [];
+const decks = storedDecks.filter(deck => deck.demo !== true);
+if (decks.length !== storedDecks.length) save();
 
-Какие клетки крови переносят кислород?
-+ Эритроциты
-- Тромбоциты
-- Лейкоциты
-
-Какая кость самая длинная в теле человека?
-- Плечевая
-+ Бедренная
-- Лучевая
-
-Где происходит газообмен в лёгких?
-- В трахее
-- В бронхах
-+ В альвеолах
-
-Какая мышца играет основную роль при спокойном вдохе?
-+ Диафрагма
-- Трапециевидная
-- Прямая мышца живота
-`),
-  },
-  {
-    name: "Медицинская латынь",
-    demo: true,
-    questions: parse(`
-Как переводится «cor»?
-+ Сердце
-- Печень
-- Глаз
-
-Как переводится «os, ossis»?
-- Кожа
-+ Кость
-- Кровь
-
-Как переводится «ren»?
-- Лёгкое
-- Мышца
-+ Почка`),
-  },
-];
 function parse(text) {
   const questions = [];
   let current;
@@ -113,7 +66,7 @@ function home() {
       (decks
         .map(
           (d) =>
-            `<div class="row"><button><i><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="18" rx="3"/><path d="M9 8h7M9 12h7M9 16h4"/></svg></i><span><b>${escapeHTML(d.name)}</b><em>${d.demo ? "Пример · " : ""}Вопросов — ${d.questions.length}</em><em>${d.run ? (d.run.done ? "Результат — " + score(d.run) + "%" : "Продолжить · " + (d.run.index + 1) + " из " + d.run.items.length) : ""}</em></span></button><button aria-label="Действия">⋯</button></div>`,
+            `<div class="row"><button><i><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="18" rx="3"/><path d="M9 8h7M9 12h7M9 16h4"/></svg></i><span><b>${escapeHTML(d.name)}</b><em>Вопросов — ${d.questions.length}</em><em>${d.run ? (d.run.done ? "Результат — " + score(d.run) + "%" : "Продолжить · " + (d.run.index + 1) + " из " + d.run.items.length) : ""}</em></span></button><button aria-label="Действия">⋯</button></div>`,
         )
         .join("") || "<p>Здесь появятся загруженные тесты.</p>") +
       `<article class="install">

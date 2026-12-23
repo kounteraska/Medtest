@@ -1,4 +1,4 @@
-const version = "medtest-8";
+const version = "medtest-9";
 const assets = [
   "./",
   "index.html",

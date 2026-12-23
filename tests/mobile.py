@@ -13,7 +13,7 @@ with sync_playwright() as pw:
     p.wait_for_function('!!navigator.serviceWorker.controller')
     p.context.set_offline(True)
     p.reload()
-    assert p.locator('.row + .install').count() == 1
+    assert p.locator('.row').count() == 0
     for guide in p.locator('.install details').all():
         guide.locator('summary').click()
         assert guide.locator('ol').is_visible()
@@ -36,7 +36,11 @@ with sync_playwright() as pw:
     advance.click()
     assert p.locator('input[type=checkbox]').count() == 4
     p.get_by_text('Лучевая', exact=True).click()
+    saved = p.evaluate('localStorage.medtest')
+    p.evaluate('localStorage.medtest = JSON.stringify([...decks, {demo:true, name:"Анатомия человека"}])')
     p.reload()
+    assert p.locator('.row').count() == 1
+    assert p.evaluate('localStorage.medtest') == saved
     p.locator('.row button').first.click()
     assert p.locator(':checked').count() == 1
     advance.click()
